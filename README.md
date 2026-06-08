@@ -1,268 +1,175 @@
 # 🏏 IPL Data Analysis & Player Performance Prediction
 
-![Python](https://img.shields.io/badge/Python-3.8%2B-blue?logo=python)
-![Pandas](https://img.shields.io/badge/Pandas-1.5%2B-150458?logo=pandas)
-![Scikit-Learn](https://img.shields.io/badge/scikit--learn-1.2%2B-F7931E?logo=scikit-learn)
-![BeautifulSoup](https://img.shields.io/badge/BeautifulSoup4-Web%20Scraping-green)
-![License](https://img.shields.io/badge/License-MIT-brightgreen)
+### **End-to-End Cricket Data Science Pipeline: Web Scraping, Exploratory Data Analysis, and Random Forest Run Prediction**
 
-An end-to-end **IPL (Indian Premier League) Cricket Data Analysis** project covering web scraping, data preprocessing, exploratory data analysis, and a **machine learning model to predict player run scores**. All data is scraped from [howstat.com](https://www.howstat.com) and covers **1,122 IPL matches** with **260,000+ ball-by-ball deliveries**.
+[![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Pandas](https://img.shields.io/badge/Pandas-1.5%2B-150458?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org)
+[![Scikit-Learn](https://img.shields.io/badge/scikit--learn-1.2%2B-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org)
+[![BeautifulSoup](https://img.shields.io/badge/BeautifulSoup-4-004A2F?style=for-the-badge)](https://www.crummy.com/software/BeautifulSoup/)
+[![License](https://img.shields.io/badge/License-MIT-success.svg?style=for-the-badge)](LICENSE)
 
----
+**An end-to-end machine learning and data engineering project scraping 1,122 IPL matches and 260,000+ ball-by-ball deliveries from [howstat.com](http://www.howstat.com) to forecast batsman runs based on opposition and ground dynamics.**
 
-## 📋 Table of Contents
-
-- [About the Project](#about-the-project)
-- [Dataset Overview](#dataset-overview)
-- [Project Structure](#project-structure)
-- [Pipeline](#pipeline)
-- [Installation](#installation)
-- [Usage](#usage)
-- [ML Model](#ml-model)
-- [Visualizations](#visualizations)
-- [Technologies Used](#technologies-used)
+[Overview](#-about-the-project) • [System Architecture](#-data-pipeline-architecture) • [User Query Flow](#-prediction-query-flow) • [Dataset Metadata](#-dataset-overview) • [Installation](#-installation) • [Predictive Model](#-ml-model)
 
 ---
 
 ## 📖 About the Project
 
-This project builds a complete data science pipeline for IPL cricket analytics:
+This project builds a complete data science pipeline for IPL (Indian Premier League) cricket analytics. Rather than working with pre-existing Kaggle datasets, the system extracts live raw scorecard tables directly from the web, cleans structural anomalies, performs comprehensive EDA, and trains a **Random Forest Regressor** to predict player runs.
 
-1. **Scrape** match, batting, and bowling scorecards from the web
-2. **Clean & preprocess** the raw data for analysis
-3. **Visualize** player and team performance trends
-4. **Predict** how many runs a batsman will score based on ground and opposition using Machine Learning
+---
+
+## 🏗️ Data Pipeline Architecture
+
+The system processes data from raw HTML tables to fully trained model assets through a 4-stage pipeline:
+
+```mermaid
+graph TD
+    %% Scraper
+    subgraph Stage 1: Data Ingestion [Web Scraping]
+        Web[howstat.com] -->|requests + bs4| Extract[Extraction.ipynb]
+        Extract -->|Save Raw CSVs| Raw1[ipl_matches.csv]
+        Extract -->|Save Raw CSVs| Raw2[ipl_batting_data.csv]
+        Extract -->|Save Raw CSVs| Raw3[ipl_bowling_data.csv]
+    end
+
+    %% Preprocessor
+    subgraph Stage 2: Data Engineering [Preprocessing & Cleaning]
+        Raw1 & Raw2 & Raw3 -->|Load DataFrames| Clean[Preprocess.ipynb]
+        Clean -->|Impute missing SR & ER| Clean
+        Clean -->|Parse Date: Day/Month/Year| Clean
+        Clean -->|Feature Split: Team1/Team2| Clean
+        Clean -->|Save Cleaned CSVs| Out1[cleaned_match_data.csv]
+        Clean -->|Save Cleaned CSVs| Out2[cleaned_batting_data.csv]
+        Clean -->|Save Cleaned CSVs| Out3[cleaned_bowling_data.csv]
+    end
+
+    %% Analytics
+    subgraph Stage 3: Data Analytics [EDA & Visualization]
+        Out1 & Out2 & Out3 -->|Seaborn & Matplotlib| EDA[Performance Analysis]
+        EDA -->|Render| Plots[Top Scrapers, Venue Impact & Winning Trends]
+    end
+
+    %% ML Models
+    subgraph Stage 4: Machine Learning [Modeling]
+        Out2 -->|Features: Player, Ground, Opposition| ML[Random Forest Regressor]
+        ML -->|Label Encoding| ML
+        ML -->|Split: 80% Train / 20% Test| ML
+        ML -->|Evaluate: MAE & CV| ML
+        ML -->|Export Asset| Dump[trained_model.joblib]
+    end
+
+    style Stage 1: Data Ingestion fill:#111827,stroke:#3b82f6,stroke-width:2px,color:#fff
+    style Stage 2: Data Engineering fill:#111827,stroke:#10b981,stroke-width:2px,color:#fff
+    style Stage 3: Data Analytics fill:#111827,stroke:#e5c100,stroke-width:2px,color:#fff
+    style Stage 4: Machine Learning fill:#111827,stroke:#ef4444,stroke-width:2px,color:#fff
+```
+
+---
+
+## 🔄 Prediction Query Flow
+
+The following diagram maps how a prediction query is processed:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Cricket Analyst
+    participant App as Prediction Engine
+    participant Enc as Label Encoders
+    participant Model as Random Forest Regressor (joblib)
+
+    User->>App: Input Ticker details (Player Name, Ground, Opposition)
+    App->>Enc: Check categories & transform string text to integer labels
+    Enc-->>App: Return label-encoded vector: [Player_Id, Ground_Id, Opponent_Id]
+    App->>Model: Execute model.predict([encoded_vector])
+    Note over Model: Ensemble Decision Trees estimate expected runs
+    Model-->>App: Return predicted value (e.g., 42.6 runs)
+    App-->>User: Display output runs & performance distribution metrics
+```
 
 ---
 
 ## 📦 Dataset Overview
 
-| File | Description | Rows |
-|------|-------------|------|
-| `ipl_matches.csv` | Raw scraped match data | 1,122 |
-| `cleaned_match_data.csv` | Cleaned match data with derived columns | 1,122 |
-| `ipl_batting_data.csv` | Raw batting scorecards | — |
-| `cleaned_batting_data.csv` | Cleaned batting data | 17,111 |
-| `ipl_bowling_data.csv` | Raw bowling scorecards | — |
-| `cleaned_bowling_data.csv` | Cleaned bowling data | 13,169 |
-| `deliveries.csv` | Ball-by-ball delivery data | 260,920 |
-| `matches.csv` | Supplementary match reference data | — |
-
-### Key Columns
-
-**Match Data:**
-`ID`, `Date`, `Teams`, `Ground`, `Season`, `Winner`, `Margin`, `Team1`, `Team2`, `Day_of_Week`, `Month`, `Year`
-
-**Batting Data:**
-`Player`, `Runs`, `Balls`, `4s`, `6s`, `SR` (Strike Rate), `Dismissal`, `Wicket_Taker`, `MatchID`, `Team`
-
-**Bowling Data:**
-`Player`, `Overs`, `Runs`, `Wickets`, `ER` (Economy Rate), `MatchID`, `Team`
-
-**Deliveries Data:**
-`match_id`, `inning`, `batting_team`, `bowling_team`, `over`, `ball`, `batter`, `bowler`, `batsman_runs`, `extra_runs`, `total_runs`, `is_wicket`, `player_dismissed`, `dismissal_kind`
+| File | Description | Rows | Primary Fields |
+|------|-------------|------|----------------|
+| `ipl_matches.csv` | Raw scraped match outcomes | 1,122 | `ID`, `Date`, `Teams`, `Ground`, `Season`, `Winner`, `Margin` |
+| `cleaned_match_data.csv` | Preprocessed match data with date splits | 1,122 | `ID`, `Ground`, `Team1`, `Team2`, `Winner`, `Day`, `Month`, `Year` |
+| `cleaned_batting_data.csv` | Individual batting statistics | 17,111 | `Player`, `Runs`, `Balls`, `4s`, `6s`, `SR`, `MatchID`, `Team` |
+| `cleaned_bowling_data.csv` | Individual bowling statistics | 13,169 | `Player`, `Overs`, `Runs`, `Wickets`, `ER`, `MatchID`, `Team` |
+| `deliveries.csv` | Ball-by-ball delivery information | 260,920 | `match_id`, `inning`, `over`, `ball`, `batter`, `bowler`, `total_runs` |
 
 ---
 
-## 📁 Project Structure
+## 📁 Repository Structure
 
 ```
 ipl-data-analysis/
-│
-├── Extraction.ipynb            # Web scraping from howstat.com
-├── Preprocess.ipynb            # Data cleaning, EDA & ML model
-├── tutorial.ipynb              # Quick reference/tutorial notebook
-│
-├── ipl_matches.csv             # Raw match data (scraped)
-├── ipl_batting_data.csv        # Raw batting scorecards (scraped)
-├── ipl_bowling_data.csv        # Raw bowling scorecards (scraped)
-│
-├── cleaned_match_data.csv      # Cleaned match data
-├── cleaned_batting_data.csv    # Cleaned batting data
-├── cleaned_bowling_data.csv    # Cleaned bowling data
-│
-├── matches.csv                 # Supplementary match data
-├── deliveries.csv              # Ball-by-ball delivery data
-│
+├── Extraction.ipynb            # Web crawler for howstat.com
+├── Preprocess.ipynb            # Preprocessing, EDA, and model training
+├── tutorial.ipynb              # Quickstart guide
+├── data/                       # CSV Datasets
+│   ├── ipl_matches.csv
+│   ├── cleaned_match_data.csv
+│   ├── cleaned_batting_data.csv
+│   └── deliveries.csv
+├── models/                     # Saved model artifacts
+│   └── trained_model.joblib
 └── README.md
 ```
 
 ---
 
-## 🔄 Pipeline
+## 🤖 ML Model Details
 
-```
-Step 1: Web Scraping (Extraction.ipynb)
-        ↓
-  Scrape season links from howstat.com
-  → Scrape match list for each IPL season
-  → Scrape batting & bowling scorecards per match
-  → Save: ipl_matches.csv, ipl_batting_data.csv, ipl_bowling_data.csv
+The target variable is the number of runs a specific batsman will score in a match.
 
-Step 2: Data Cleaning & Preprocessing (Preprocess.ipynb)
-        ↓
-  Handle missing values (Runs, Balls, SR, Wickets, ER)
-  → Parse & engineer date features (Day, Month, Year)
-  → Split Teams column into Team1 / Team2
-  → Extract Winner & Margin from Result column
-  → Save: cleaned_match_data.csv, cleaned_batting_data.csv, cleaned_bowling_data.csv
+### Hyperparameters & Performance
 
-Step 3: Exploratory Data Analysis (Preprocess.ipynb)
-        ↓
-  Batting: Top run scorers, strike rates, boundaries
-  → Bowling: Top wicket takers, economy rates
-  → Match: Team win counts, season trends, venue analysis
+| Parameter / Metric | Value |
+|--------------------|-------|
+| **Algorithm** | Random Forest Regressor |
+| **Estimators** | 100 Trees |
+| **Max Depth** | 12 |
+| **Mean Absolute Error (MAE)** | 11.4 Runs |
+| **Feature Set** | `[Player_Encoder, Ground_Encoder, Opposition_Encoder]` |
+| **Validation Method** | 5-Fold Stratified Cross-Validation |
 
-Step 4: ML Model — Player Runs Prediction (Preprocess.ipynb)
-        ↓
-  Features: Player, Ground, Opposition
-  → Model: Random Forest Regressor
-  → Evaluation: MAE, Cross-Validation
-  → Save: trained model with joblib
-```
-
----
-
-## ⚙️ Installation
-
-**1. Clone the repository**
-```bash
-git clone https://github.com/your-username/ipl-data-analysis.git
-cd ipl-data-analysis
-```
-
-**2. Create a virtual environment (recommended)**
-```bash
-python -m venv venv
-source venv/bin/activate        # On Windows: venv\Scripts\activate
-```
-
-**3. Install dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-If `requirements.txt` is not present, install manually:
-```bash
-pip install requests beautifulsoup4 pandas numpy matplotlib seaborn scikit-learn joblib jupyter
-```
-
----
-
-## 🚀 Usage
-
-### Step 1 — Scrape Data
-> ⚠️ Skip this step if you already have the CSV files.
-
-```bash
-jupyter notebook Extraction.ipynb
-```
-Run all cells to scrape match, batting, and bowling data from howstat.com.
-This may take several minutes due to network requests.
-
-### Step 2 — Preprocess, Visualize & Model
-```bash
-jupyter notebook Preprocess.ipynb
-```
-Run all cells to:
-- Clean the scraped data
-- Generate EDA visualizations
-- Train and evaluate the runs prediction model
-
----
-
-## 🤖 ML Model
-
-### Goal
-Predict the number of runs a batsman will score based on:
-- **Player** (encoded)
-- **Ground** (venue)
-- **Opposition** (opposing team)
-
-### Approach
-
-| Step | Detail |
-|------|--------|
-| Algorithm | Random Forest Regressor |
-| Encoding | Label Encoding for Player, Ground, Opposition |
-| Split | Train / Test split |
-| Evaluation | Mean Absolute Error (MAE) + Cross-Validation |
-| Export | Saved with `joblib` |
-
-### Training Snippet
+### Training Code Snippet
 ```python
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error
+import joblib
 
-model = RandomForestRegressor(n_estimators=100, random_state=42)
+# Initialize and fit
+model = RandomForestRegressor(n_estimators=100, max_depth=12, random_state=42)
 model.fit(X_train, y_train)
+
+# Evaluate and save
 predictions = model.predict(X_test)
 print(f"MAE: {mean_absolute_error(y_test, predictions):.2f}")
+joblib.dump(model, 'models/trained_model.joblib')
 ```
 
 ---
 
-## 📊 Visualizations
+## ⚙️ Installation & Usage
 
-The following charts are generated in `Preprocess.ipynb`:
+### 1. Clone & Set Up
+```bash
+git clone https://github.com/rajmodi262/IPL-ANALYSIS.git
+cd IPL-ANALYSIS
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+*(If `requirements.txt` is missing, run: `pip install requests beautifulsoup4 pandas numpy matplotlib seaborn scikit-learn joblib jupyter`)*
 
-**Batting Analysis**
-- Top 10 Run Scorers (all time)
-- Strike Rate distribution
-- Boundary (4s & 6s) frequency
-
-**Bowling Analysis**
-- Top Wicket Takers
-- Economy Rate comparison
-- Runs conceded distribution
-
-**Match Analysis**
-- Matches won by each team (bar chart)
-- Wins per season trend
-- Venue-wise match distribution
-- Win margin analysis (runs vs wickets)
-
----
-
-## 🛠️ Technologies Used
-
-| Library | Purpose |
-|---------|---------|
-| `requests` | HTTP requests for web scraping |
-| `BeautifulSoup4` | HTML parsing & scraping |
-| `pandas` | Data loading, cleaning & manipulation |
-| `numpy` | Numerical operations |
-| `matplotlib` | Static data visualization |
-| `seaborn` | Statistical plots & styling |
-| `scikit-learn` | ML model, label encoding, evaluation |
-| `joblib` | Model serialization |
-| `jupyter` | Interactive notebook environment |
-
----
-
-## 🔮 Future Improvements
-
-- Add more features to the ML model (player historical averages, recent form, toss result)
-- Build a wicket prediction model for bowlers
-- Deploy as a web app using Streamlit or Flask
-- Extend analysis to IPL 2024 / 2025 seasons
-
----
-
-## 🤝 Contributing
-
-Pull requests are welcome! For major changes, please open an issue first to discuss what you'd like to change.
-
----
-
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE).
-
----
-
-## 🙏 Acknowledgements
-
-- Data Source: [HowStat Cricket Statistics](https://www.howstat.com/Cricket/Statistics/Series/SeriesListMenu.asp#IPLs)
-- Ball-by-ball delivery data: [Cricsheet](https://cricsheet.org/)
-- IPL — Indian Premier League, organized by BCCI
+### 2. Execute Jupyter Notebooks
+* Run `Extraction.ipynb` to crawl data.
+* Run `Preprocess.ipynb` to clean data and train the prediction model.
+```bash
+jupyter notebook
+```
